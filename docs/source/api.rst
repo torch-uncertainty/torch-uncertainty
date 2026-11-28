@@ -200,6 +200,7 @@ Some methods can be directly created through functions such as the following:
     batch_ensemble
     deep_ensembles
     mc_dropout
+    snens
 
 Classes
 ^^^^^^^
@@ -214,6 +215,9 @@ Some methods need to be instantiated as classes such as the following:
     BatchEnsemble
     CheckpointCollector
     EMA
+    SNEns
+    SNEnsLoss
+    SNEnsRecipe
     StochasticModel
     SWA
     SWAG

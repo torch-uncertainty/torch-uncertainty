@@ -6,6 +6,7 @@ from .checkpoint_collector import (
 from .deep_ensembles import deep_ensembles
 from .ema import EMA
 from .mc_dropout import mc_dropout
+from .snens import SNEns, SNEnsLoss, SNEnsRecipe, snens
 from .stochastic import StochasticModel
 from .swa import SWA
 from .swag import SWAG

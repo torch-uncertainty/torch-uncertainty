@@ -32,6 +32,7 @@ python main.py fit --config configs/resnet50/packed.yaml
 | Masked-Ensembles | ✅        | ✅        | ✅        | ✅         | ✅         |
 | MIMO             | ✅        | ✅        | ✅        | ✅         | ✅         |
 | MC Dropout       | ✅        | ✅        | ✅        | ✅         | ✅         |
+| σN-Ens           | ✅        | ✅        | ✅        | ✅         | ✅         |
 
 
 ### WideResNet
@@ -44,3 +45,4 @@ python main.py fit --config configs/resnet50/packed.yaml
 | Masked-Ensembles | ✅               |
 | MIMO             | ✅               |
 | MC Dropout       | ✅               |
+| σN-Ens           | ✅               |

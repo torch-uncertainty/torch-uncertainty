@@ -18,6 +18,7 @@ from torch_uncertainty.losses import DECLoss, ELBOLoss
 from torch_uncertainty.methods import (
     EPOCH_UPDATE_MODEL,
     STEP_UPDATE_MODEL,
+    SNEnsLoss,
 )
 from torch_uncertainty.metrics import (
     AUGRC,
@@ -182,7 +183,7 @@ class ClassificationRoutine(LightningModule):
         self._init_metrics()
         self.mixup = self._init_mixup(mixup_params)
 
-        if isinstance(self.loss, ELBOLoss):
+        if isinstance(self.loss, ELBOLoss | SNEnsLoss):
             self.loss.set_model(self.model)
 
         self.is_dec = isinstance(self.loss, DECLoss)

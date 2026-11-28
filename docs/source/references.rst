@@ -204,6 +204,16 @@ For Packed-Ensembles, consider citing:
 * Authors: *Olivier Laurent, Adrien Lafage, Enzo Tartaglione, Geoffrey Daniel, Jean-Marc Martinez, Andrei Bursuc, and Gianni Franchi*
 * Paper: `ICLR 2023 <https://arxiv.org/abs/2210.09184>`__.
 
+σN-Ens
+^^^^^^
+
+For σN-Ens, consider citing:
+
+**Controllable Diversity in Normalization-Based Implicit Ensembles via Softmax-Temperature Modulation**
+
+* Authors: *Mihai Suteu and Ovidiu Serban*
+* Paper: `TMLR 2026 <https://openreview.net/forum?id=Jk5B1JFrPK>`__.
+
 LPBNN
 ^^^^^
 
