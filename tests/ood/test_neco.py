@@ -78,7 +78,7 @@ def test_neco_forward_integration():
     )
     crit = NECOCriterion(config)
     model = _FeatureModel(feat_dim=16, num_classes=5)
-    _fit_dummy_setup(crit, np.random.randn(32, 16).astype(np.float32))
+    _fit_dummy_setup(crit, np.random.default_rng(0).standard_normal((32, 16)).astype(np.float32))
 
     out = crit(model, torch.randn(4, 16))
     assert out.shape == (4,)

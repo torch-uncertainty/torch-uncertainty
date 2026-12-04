@@ -161,5 +161,6 @@ class TestStandardDeepLabBaseline:
             output_stride=16,
             arch=50,
             separable=True,
+            pretrained_backbone=False,
         ).eval()
         _ = net(torch.rand(1, 3, 32, 32))

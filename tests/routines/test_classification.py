@@ -718,6 +718,7 @@ class TestClassification:
                 far_oods=[_DS("f1")],
             )
         )
+        routine.on_test_start()
 
         routine.test_step((x, y), batch_idx=0, dataloader_idx=1)  # aggregator
         assert "n1" in routine.test_ood_ens_metrics_near

@@ -192,6 +192,20 @@ class TestCIFAR100DataModule:
 
     def test_user_supplied_near_far_ood_typecheck_and_override(self, monkeypatch, tmp_path):
         """Check that custom OOD datasets override defaults and type errors are raised."""
+
+        def _fake_get_ood(**_):
+            return (
+                DummyClassificationDataset(root="./data/", num_images=1),
+                DummyClassificationDataset(root="./data/", num_images=1),
+                {"near_default": DummyClassificationDataset(root="./data/", num_images=1)},
+                {"far_default": DummyClassificationDataset(root="./data/", num_images=1)},
+            )
+
+        monkeypatch.setattr(
+            "torch_uncertainty.datamodules.classification.cifar100.get_ood_datasets",
+            _fake_get_ood,
+        )
+
         dm_bad_near = CIFAR100DataModule(
             root=tmp_path,
             batch_size=16,
@@ -226,20 +240,6 @@ class TestCIFAR100DataModule:
         )
         dm.dataset = DummyClassificationDataset
         dm.shift_dataset = DummyClassificationDataset
-
-        def _fake_get_ood(**_):
-            return (
-                DummyClassificationDataset(root="./data/", num_images=1),
-                DummyClassificationDataset(root="./data/", num_images=1),
-                {"near_default": DummyClassificationDataset(root="./data/", num_images=1)},
-                {"far_default": DummyClassificationDataset(root="./data/", num_images=1)},
-            )
-
-        monkeypatch.setattr(
-            "torch_uncertainty.datamodules.classification.cifar100.get_ood_datasets",
-            _fake_get_ood,
-        )
-
         dm.setup("test")
 
         assert dm.near_oods is near_custom

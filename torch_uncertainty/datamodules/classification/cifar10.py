@@ -242,6 +242,15 @@ class CIFAR10DataModule(TUDataModule):
                 )
 
             if self.eval_ood:
+                if self.near_ood_datasets and not all(
+                    isinstance(ds, Dataset) for ds in self.near_ood_datasets
+                ):
+                    raise TypeError("All entries in near_ood_datasets must be Dataset objects")
+                if self.far_ood_datasets and not all(
+                    isinstance(ds, Dataset) for ds in self.far_ood_datasets
+                ):
+                    raise TypeError("All entries in far_ood_datasets must be Dataset objects")
+
                 self.test_ood, self.val_ood, near_default, far_default = get_ood_datasets(
                     root=self.root,
                     dataset_id="CIFAR10",
@@ -249,15 +258,11 @@ class CIFAR10DataModule(TUDataModule):
                 )
 
                 if self.near_ood_datasets:
-                    if not all(isinstance(ds, Dataset) for ds in self.near_ood_datasets):
-                        raise TypeError("All entries in near_ood_datasets must be Dataset objects")
                     self.near_oods = self.near_ood_datasets
                 else:
                     self.near_oods = list(near_default.values())
 
                 if self.far_ood_datasets:
-                    if not all(isinstance(ds, Dataset) for ds in self.far_ood_datasets):
-                        raise TypeError("All entries in far_ood_datasets must be Dataset objects")
                     self.far_oods = self.far_ood_datasets
                 else:
                     self.far_oods = list(far_default.values())

@@ -241,6 +241,20 @@ class TestCIFAR10DataModule:
 
     def test_user_supplied_near_far_ood_typecheck_and_override(self, monkeypatch, tmp_path):
         """Covers user-provided OOD lists (type checks and overrides)."""
+
+        def _fake_get_ood(**_):
+            return (
+                DummyClassificationDataset(root="./data/", num_images=1),
+                DummyClassificationDataset(root="./data/", num_images=1),
+                {"near_default": DummyClassificationDataset(root="./data/", num_images=1)},
+                {"far_default": DummyClassificationDataset(root="./data/", num_images=1)},
+            )
+
+        monkeypatch.setattr(
+            "torch_uncertainty.datamodules.classification.cifar10.get_ood_datasets",
+            _fake_get_ood,
+        )
+
         # invalid near
         dm_bad_near = CIFAR10DataModule(
             root=tmp_path,
@@ -278,19 +292,6 @@ class TestCIFAR10DataModule:
         )
         dm.dataset = DummyClassificationDataset
         dm.shift_dataset = DummyClassificationDataset
-
-        def _fake_get_ood(**_):
-            return (
-                DummyClassificationDataset(root="./data/", num_images=1),
-                DummyClassificationDataset(root="./data/", num_images=1),
-                {"near_default": DummyClassificationDataset(root="./data/", num_images=1)},
-                {"far_default": DummyClassificationDataset(root="./data/", num_images=1)},
-            )
-
-        monkeypatch.setattr(
-            "torch_uncertainty.datamodules.classification.cifar10.get_ood_datasets",
-            _fake_get_ood,
-        )
         dm.setup("test")
 
         assert dm.near_oods is near_custom

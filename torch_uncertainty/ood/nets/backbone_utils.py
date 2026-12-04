@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import inspect
 import logging
+from typing import TYPE_CHECKING
 
-import numpy as np
 from torch import Tensor, nn
+
+if TYPE_CHECKING:
+    import numpy as np
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +57,7 @@ def get_fc_numpy(model: nn.Module) -> tuple[np.ndarray, np.ndarray]:
         return model.get_fc()
     fc = get_classifier(model)
     if not isinstance(fc, nn.Linear):
-        raise AttributeError(
+        raise TypeError(
             f"{type(model).__name__} classifier is not nn.Linear; cannot export get_fc weights."
         )
     w = fc.weight.detach().cpu().numpy()
