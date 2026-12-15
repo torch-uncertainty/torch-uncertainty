@@ -57,6 +57,9 @@ set:
 - ``cal/MCE`` — Maximum Calibration Error (same metric, ``norm="max"``).
 - ``cal/SmECE`` — :class:`~torch_uncertainty.metrics.classification.SmoothCalibrationError`,
   a kernel-smoothed, bin-free estimator of the calibration error.
+  After calling ``metric.update(preds, target)``, use ``fig, axes = metric.plot()``
+  to display the smoothed success rate and the confidence density. Both panels
+  use the same kernel and bandwidth as the metric.
 
 The number of bins is controlled by ``num_bins_calibration_error`` (default ``15``). It is 
 an argument of the routine itself.
