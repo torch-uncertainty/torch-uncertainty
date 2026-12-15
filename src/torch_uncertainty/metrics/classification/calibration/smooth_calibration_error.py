@@ -1,10 +1,12 @@
 import logging
 from typing import Literal
 
+import matplotlib.pyplot as plt
 import torch
 from torch import Tensor
 from torchmetrics import Metric
 from torchmetrics.utilities.data import dim_zero_cat
+from torchmetrics.utilities.plot import _PLOT_OUT_TYPE
 
 from .smooth_calibration_kernels import LogitGaussianKernel, ReflectedGaussianKernel
 
@@ -135,16 +137,18 @@ class SmoothCalibrationError(Metric):
         self.confidences.append(conf)
         self.accuracies.append(acc)
 
-    def _compute_smooth_ece(self, conf: Tensor, acc: Tensor, bandwidth: float) -> Tensor:
+    def _kernel_and_grid(
+        self, conf: Tensor, bandwidth: float
+    ) -> tuple[LogitGaussianKernel | ReflectedGaussianKernel, Tensor]:
+        """Use the same smoothing grid for the metric and the reliability diagram."""
         num_smooth_points = max(int(10 / bandwidth), self.mesh_pts)
         t = torch.linspace(0, 1, num_smooth_points, device=conf.device)
-
-        # Initialize the appropriate kernel
         if self.kernel_type == "logit":
-            kernel = LogitGaussianKernel(bandwidth)
-        else:
-            kernel = ReflectedGaussianKernel(bandwidth)
+            return LogitGaussianKernel(bandwidth), t
+        return ReflectedGaussianKernel(bandwidth), t
 
+    def _compute_smooth_ece(self, conf: Tensor, acc: Tensor, bandwidth: float) -> Tensor:
+        kernel, t = self._kernel_and_grid(conf, bandwidth)
         residuals = conf - acc
         ys, dens = kernel.smooth(conf, residuals, t)
         ys, dens = ys.float(), dens.float()
@@ -172,6 +176,12 @@ class SmoothCalibrationError(Metric):
                 start = midpoint
         return start
 
+    def _resolve_bandwidth(self, conf: Tensor, acc: Tensor) -> float:
+        """Select the bandwidth for the current observations."""
+        if isinstance(self.bandwidth, float):
+            return self.bandwidth
+        return self._search_bandwidth(conf, acc)
+
     def compute(self) -> Tensor:
         """Compute the Smooth ECE based on the accumulated state.
 
@@ -181,9 +191,51 @@ class SmoothCalibrationError(Metric):
         conf = dim_zero_cat(self.confidences).detach()
         acc = dim_zero_cat(self.accuracies).detach()
 
-        if isinstance(self.bandwidth, float):
-            self.final_bandwidth = self.bandwidth
-        else:  # if self.bandwidth == "auto":
-            self.final_bandwidth = self._search_bandwidth(conf, acc)
+        self.final_bandwidth = self._resolve_bandwidth(conf, acc)
         logging.info("Selected bandwidth: %s", self.final_bandwidth)
         return self._compute_smooth_ece(conf, acc, self.final_bandwidth)
+
+    def plot(self, title: str = "Smoothed Reliability Diagram") -> _PLOT_OUT_TYPE:
+        """Plot smoothed accuracy and confidence density with the metric's bandwidth.
+
+        Following Appendix A of Błasiok & Nakkiran (2024), the curve smooths the
+        observed outcomes directly. It is hidden where the confidence density
+        falls below 1% of its peak to avoid extrapolating into sparse regions.
+
+        Args:
+            title: Title of the reliability diagram.
+
+        Returns:
+            The figure and the two axes for accuracy and confidence density.
+        """
+        if len(self.confidences) == 0:
+            raise ValueError("Call update() with predictions and targets before plotting.")
+
+        conf = dim_zero_cat(self.confidences).detach().float()
+        acc = dim_zero_cat(self.accuracies).detach()
+        kernel, t = self._kernel_and_grid(conf, self._resolve_bandwidth(conf, acc))
+        # A fixed density offset would create artificial peaks near the logit boundaries.
+        accuracy, density = kernel.smooth(conf, acc, t, eps=torch.finfo(conf.dtype).tiny)
+        accuracy = accuracy.masked_fill(density < 0.01 * density.max(), torch.nan)
+        x = t * 100
+        density = density / torch.trapezoid(density, x)
+        x, accuracy, density = x.cpu().numpy(), accuracy.cpu().numpy(), density.cpu().numpy()
+
+        fig, axes = plt.subplots(
+            2,
+            1,
+            sharex=True,
+            figsize=(6, 7),
+            gridspec_kw={"height_ratios": [4, 1]},
+            layout="constrained",
+        )
+        top, bottom = axes
+        # A narrow kernel can leave a single supported point in a confidence region.
+        top.plot(x, accuracy * 100, ".-", markersize=4, zorder=3, label="Smoothed accuracy")
+        top.plot([0, 100], [0, 100], "--", color="gray", label="Perfect calibration")
+        top.set(title=title, ylabel="Success Rate (%)", xlim=(0, 100), ylim=(0, 100))
+        top.legend(loc="upper left")
+        bottom.plot(x, density)
+        bottom.fill_between(x, density, alpha=0.2)
+        bottom.set(xlabel="Top-class Confidence (%)", ylabel="Density", ylim=(0, None))
+        return fig, axes

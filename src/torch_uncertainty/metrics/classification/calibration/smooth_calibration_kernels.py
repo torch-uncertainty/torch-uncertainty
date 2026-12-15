@@ -163,15 +163,17 @@ class LogitGaussianKernel:
         logit_z = (logit_z - range_min) / span
         return logit_f, logit_z, 4 / span
 
-    def smooth(self, f: Tensor, y: Tensor, eval_coordinates: Tensor) -> tuple[Tensor, Tensor]:
+    def smooth(
+        self, f: Tensor, y: Tensor, eval_coordinates: Tensor, eps: float = 1e-4
+    ) -> tuple[Tensor, Tensor]:
         """Performs smoothing in logit space with a Jacobian correction for the density.
 
         The density is adjusted by $1 / (x(1-x))$ to account for the stretching
-        of the logit transform.
+        of the logit transform. The Gaussian smoother uses ``eps`` to stabilize division.
         """
         logit_f, logit_z, scale = self.transform(f, eval_coordinates)
         kernel = GaussianKernel(self.sigma * scale)
-        ys, dens = kernel.smooth(logit_f, y, logit_z)
+        ys, dens = kernel.smooth(logit_f, y, logit_z, eps=eps)
 
         dens /= eval_coordinates[1:-1] * (1 - eval_coordinates[1:-1])
         dens *= len(f) * len(eval_coordinates) / (dens.sum() + 1e-9)
